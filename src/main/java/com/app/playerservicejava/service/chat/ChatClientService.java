@@ -1,10 +1,13 @@
 package com.app.playerservicejava.service.chat;
 
-import io.github.ollama4j.OllamaAPI;
-import io.github.ollama4j.exceptions.OllamaBaseException;
-import io.github.ollama4j.models.Model;
-import io.github.ollama4j.models.OllamaResult;
-import io.github.ollama4j.types.OllamaModelType;
+import io.github.ollama4j.Ollama;
+import io.github.ollama4j.exceptions.OllamaException;
+import io.github.ollama4j.models.generate.OllamaGenerateRequest;
+import io.github.ollama4j.models.generate.OllamaGenerateResponseModel;
+import io.github.ollama4j.models.generate.OllamaGenerateStreamObserver;
+import io.github.ollama4j.models.generate.OllamaGenerateTokenHandler;
+import io.github.ollama4j.models.response.Model;
+import io.github.ollama4j.models.response.OllamaResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,23 +24,35 @@ public class ChatClientService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ChatClientService.class);
 
     @Autowired
-    private OllamaAPI ollamaAPI;
+    private Ollama ollamaAPI;
 
-    public List<Model> listModels() throws OllamaBaseException, IOException, URISyntaxException, InterruptedException {
+    public List<Model> listModels() throws OllamaException, IOException, URISyntaxException, InterruptedException {
         List<Model> models = ollamaAPI.listModels();
         return models;
     }
 
-    public String chat() throws OllamaBaseException, IOException, InterruptedException {
-        String model = OllamaModelType.TINYLLAMA;
+    public String chat() throws OllamaException, IOException, InterruptedException {
+        String model = "tinyllama";
 
-        // https://ollama4j.github.io/ollama4j/intro
-        PromptBuilder promptBuilder =
-                new PromptBuilder()
-                        .addLine("Recite a haiku about recursion.");
+        OllamaGenerateRequest request = OllamaGenerateRequest.builder()
+            .withModel(model)
+            .withPrompt("Recite a haiku about recursion.")
+            .build();
 
-        boolean raw = false;
-        OllamaResult response = ollamaAPI.generate(model, promptBuilder.build(), raw, new OptionsBuilder().build());
+        OllamaGenerateStreamObserver streamObserver = new OllamaGenerateStreamObserver(
+            new OllamaGenerateTokenHandler() {
+                @Override
+                public void accept(String message) {
+                }
+            },
+            new OllamaGenerateTokenHandler() {
+                @Override
+                public void accept(String message) {
+                }
+            }
+        );
+        OllamaResult response = ollamaAPI.generate(request, streamObserver);
+
         return response.getResponse();
     }
 
